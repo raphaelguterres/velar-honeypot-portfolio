@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>velar-honeypot: arquitetura da fase 1</title>
+  <desc>Atacantes chegam pela porta 22 publica e caem no Cowrie, isolado em container. A saida para a internet e bloqueada pelo nftables. O administrador entra so pela NetBird, na porta 22022. Os eventos ficam na VPS com lacre diario; o envio a central Wazuh e a proxima fase.</desc>
+  <defs>
+    <marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FF5E5E"/></marker>
+    <marker id="a-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F7B538"/></marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#38D6C4"/></marker>
+    <marker id="a-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5F6E8A"/></marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#8E9BB4" stroke-opacity=".06"/></pattern>
+  </defs>
+
+  <rect width="960" height="560" rx="18" fill="#0A0F1D"/>
+  <rect width="960" height="560" rx="18" fill="url(#grid)"/>
+
+  <!-- titulo -->
+  <text x="32" y="44" fill="#F7B538" font-size="13" font-weight="600" letter-spacing="2.6">VELAR CYBER · HONEYPOT SSH</text>
+  <text x="32" y="74" fill="#E9EEF7" font-size="24" font-weight="600">Arquitetura da fase 1</text>
+
+  <!-- atacantes -->
+  <rect x="32" y="150" width="186" height="104" rx="14" fill="#0F1628" stroke="#FF5E5E" stroke-opacity=".6"/>
+  <text x="50" y="182" fill="#FF5E5E" font-size="12" font-weight="600" letter-spacing="1.6">INTERNET</text>
+  <text x="50" y="208" fill="#E9EEF7" font-size="18" font-weight="600">Atacantes</text>
+  <text x="50" y="230" fill="#8E9BB4" font-size="13">robôs e scanners SSH</text>
+
+  <!-- administrador -->
+  <rect x="32" y="372" width="186" height="104" rx="14" fill="#0F1628" stroke="#38D6C4" stroke-opacity=".6"/>
+  <text x="50" y="404" fill="#38D6C4" font-size="12" font-weight="600" letter-spacing="1.6">VELAR-ADMIN</text>
+  <text x="50" y="430" fill="#E9EEF7" font-size="18" font-weight="600">Administrador</text>
+  <text x="50" y="452" fill="#8E9BB4" font-size="13">só chave SSH</text>
+
+  <!-- VPS -->
+  <rect x="270" y="100" width="436" height="408" rx="18" fill="#0E1424" fill-opacity=".75" stroke="#F7B538" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="7 6"/>
+  <circle cx="292" cy="124" r="4" fill="#F7B538"/>
+  <text x="304" y="129" fill="#F7B538" font-size="12" font-weight="600" letter-spacing="1.8">VPS DESCARTÁVEL · DEBIAN 12</text>
+
+  <!-- nftables -->
+  <rect x="290" y="146" width="396" height="66" rx="12" fill="#0F1628" stroke="#22304B"/>
+  <text x="306" y="172" fill="#E9EEF7" font-size="15" font-weight="600">nftables</text>
+  <text x="306" y="196" fill="#8E9BB4" font-size="12.5">22 → Cowrie (DNAT) · 22022 só pela NetBird · saída bloqueada</text>
+
+  <!-- cowrie -->
+  <rect x="290" y="236" width="196" height="112" rx="12" fill="#0F1628" stroke="#F7B538" stroke-opacity=".7"/>
+  <text x="306" y="264" fill="#F7B538" font-size="15" font-weight="600">Cowrie</text>
+  <text x="306" y="288" fill="#8E9BB4" font-size="12.5">shell falso em container</text>
+  <text x="306" y="308" fill="#8E9BB4" font-size="12.5">sem root, sem capabilities,</text>
+  <text x="306" y="328" fill="#8E9BB4" font-size="12.5">rootfs só-leitura</text>
+
+  <!-- evidencias -->
+  <rect x="506" y="236" width="180" height="112" rx="12" fill="#0F1628" stroke="#22304B"/>
+  <text x="522" y="264" fill="#E9EEF7" font-size="15" font-weight="600">Evidências</text>
+  <text x="522" y="288" fill="#8E9BB4" font-size="12.5">log JSON do Cowrie</text>
+  <text x="522" y="308" fill="#8E9BB4" font-size="12.5">lacre diário encadeado</text>
+  <text x="522" y="328" fill="#8E9BB4" font-size="12.5">retenção LGPD</text>
+
+  <!-- netbird -->
+  <rect x="290" y="372" width="196" height="104" rx="12" fill="#0F1628" stroke="#38D6C4" stroke-opacity=".7"/>
+  <text x="306" y="400" fill="#38D6C4" font-size="15" font-weight="600">NetBird</text>
+  <text x="306" y="424" fill="#8E9BB4" font-size="12.5">malha WireGuard privada</text>
+  <text x="306" y="444" fill="#8E9BB4" font-size="12.5">ACL: admin → honeypot,</text>
+  <text x="306" y="464" fill="#8E9BB4" font-size="12.5">um sentido só</text>
+
+  <!-- sshd -->
+  <rect x="506" y="372" width="180" height="104" rx="12" fill="#0F1628" stroke="#22304B"/>
+  <text x="522" y="400" fill="#E9EEF7" font-size="15" font-weight="600">sshd real :22022</text>
+  <text x="522" y="424" fill="#8E9BB4" font-size="12.5">sem senha, sem root</text>
+  <text x="522" y="444" fill="#8E9BB4" font-size="12.5">só o usuário admin</text>
+
+  <!-- saida bloqueada -->
+  <rect x="756" y="146" width="172" height="76" rx="14" fill="#0F1628" stroke="#FF5E5E" stroke-opacity=".6"/>
+  <text x="772" y="174" fill="#FF5E5E" font-size="15" font-weight="600">Saída bloqueada</text>
+  <text x="772" y="196" fill="#8E9BB4" font-size="12.5">wget/curl do atacante</text>
+  <text x="772" y="212" fill="#8E9BB4" font-size="12.5">não saem; tudo registrado</text>
+
+  <!-- wazuh -->
+  <rect x="756" y="252" width="172" height="96" rx="14" fill="#0F1628" fill-opacity=".5" stroke="#5F6E8A" stroke-dasharray="5 5"/>
+  <text x="772" y="280" fill="#8E9BB4" font-size="15" font-weight="600">Central Wazuh</text>
+  <text x="772" y="304" fill="#5F6E8A" font-size="12.5">regras 100500–100526</text>
+  <text x="772" y="324" fill="#5F6E8A" font-size="12.5">próxima fase</text>
+
+  <!-- setas -->
+  <path d="M218 202 C250 202 254 290 286 290" fill="none" stroke="#FF5E5E" stroke-width="2" marker-end="url(#a-red)"/>
+  <text x="224" y="190" fill="#FF5E5E" font-size="12" font-weight="600">SSH :22</text>
+
+  <path d="M218 424 H286" fill="none" stroke="#38D6C4" stroke-width="2" marker-end="url(#a-teal)"/>
+  <text x="226" y="414" fill="#38D6C4" font-size="12" font-weight="600">WireGuard</text>
+
+  <path d="M486 424 H502" fill="none" stroke="#38D6C4" stroke-width="2" marker-end="url(#a-teal)"/>
+
+  <path d="M486 292 H502" fill="none" stroke="#F7B538" stroke-width="2" marker-end="url(#a-amber)"/>
+
+  <path d="M686 184 H752" fill="none" stroke="#FF5E5E" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#a-red)"/>
+  <g transform="translate(719 184)" stroke="#FF5E5E" stroke-width="2.4" stroke-linecap="round"><path d="M-6 -6L6 6M6 -6L-6 6"/></g>
+
+  <path d="M686 300 H752" fill="none" stroke="#5F6E8A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#a-dim)"/>
+  <text x="694" y="290" fill="#5F6E8A" font-size="10.5">via NetBird</text>
+
+  <!-- rodape -->
+  <text x="32" y="540" fill="#5F6E8A" font-size="12">Diagrama sem IPs, hostnames ou credenciais reais. Detalhes em docs/especificacao.md e docs/registro-implantacao.md.</text>
+</svg>

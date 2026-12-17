@@ -1,0 +1,125 @@
+<!--
+  Regras da VELAR para o honeypot SSH Cowrie.
+  Instalar na CENTRAL: /var/ossec/etc/rules/cowrie_rules.xml
+  (chown wazuh:wazuh, chmod 660) e reiniciar o wazuh-manager.
+
+  Decodificacao: o agente le cowrie.json com <log_format>json</log_format>,
+  entao o decoder JSON nativo do Wazuh (decoded_as "json") ja extrai todos os
+  campos: eventid, src_ip, src_port, session, username, password, input, url,
+  shasum, sensor, protocol. Ver wazuh/README.md sobre por que nao ha decoder
+  proprio.
+
+  Faixa de IDs: 100500-100529 (reservada ao honeypot).
+  Os campos vem do atacante: trate tudo como texto nao confiavel ao exibir.
+-->
+
+<group name="cowrie,honeypot,">
+
+  <!-- Base: qualquer evento do Cowrie. Nivel 0, so agrupa. -->
+  <rule id="100500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="eventid">^cowrie\.</field>
+    <description>Cowrie: evento do honeypot.</description>
+  </rule>
+
+  <rule id="100501" level="3">
+    <if_sid>100500</if_sid>
+    <field name="eventid">^cowrie\.login\.failed$</field>
+    <description>Cowrie: login falhou para "$(username)" vindo de $(src_ip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="100502" level="8">
+    <if_sid>100500</if_sid>
+    <field name="eventid">^cowrie\.login\.success$</field>
+    <description>Cowrie: login aceito para "$(username)" vindo de $(src_ip).</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="100503" level="8">
+    <if_sid>100500</if_sid>
+    <field name="eventid">^cowrie\.command\.input$</field>
+    <description>Cowrie: comando executado por $(src_ip): $(input)</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="100504" level="12">
+    <if_sid>100500</if_sid>
+    <field name="eventid">^cowrie\.session\.file_download$</field>
+    <description>Cowrie: download de arquivo por $(src_ip) (url=$(url), sha256=$(shasum)).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- Extra: envio por SCP/SFTP. Funciona mesmo com o egress bloqueado. -->
+  <rule id="100505" level="12">
+    <if_sid>100500</if_sid>
+    <field name="eventid">^cowrie\.session\.file_upload$</field>
+    <description>Cowrie: arquivo enviado via SCP/SFTP por $(src_ip) (sha256=$(shasum)).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- Correlacao: forca bruta da mesma origem (10 falhas em 2 minutos). -->
+  <rule id="100510" level="6" frequency="10" timeframe="120">
+    <if_matched_sid>100501</if_matched_sid>
+    <same_field>src_ip</same_field>
+    <description>Cowrie: forca bruta de $(src_ip) (10+ falhas em 2 min).</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+</group>
+
+<group name="honeypot,velar_egress,">
+
+  <!--
+    Kernel do honeypot registrou egress bloqueado (prefixo do nftables gerado
+    por hardening/hardening.sh). "container" e esperado de vez em quando
+    (atacante testando wget dentro do Cowrie); "host" ou "mesh" e sinal de
+    comprometimento do host: ver docs/especificacao.md, 5.2.
+  -->
+  <rule id="100520" level="7">
+    <match>velar-egress-drop: container </match>
+    <description>Honeypot: conexao de saida do container do Cowrie bloqueada.</description>
+  </rule>
+
+  <rule id="100521" level="12">
+    <match type="pcre2">velar-egress-drop: (host|mesh) </match>
+    <description>Honeypot: saida bloqueada no HOST ou na malha NetBird. Possivel comprometimento.</description>
+    <group>attack,</group>
+  </rule>
+
+  <!--
+    Lacre diario de integridade (integrity/velar-integrity.sh). Nivel 3 para o
+    alerta ficar guardado na central: e o registro fora da VPS do
+    manifest_sha256 de cada dia, usado pelo "verify" para provar que nada foi
+    trocado.
+  -->
+  <rule id="100525" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="velar_integrity">^seal$</field>
+    <description>Honeypot: lacre de integridade $(seq) registrado ($(files) arquivo(s), sha256 $(manifest_sha256)).</description>
+    <group>integrity,</group>
+  </rule>
+
+  <rule id="100526" level="12">
+    <if_sid>100525</if_sid>
+    <field name="result">^alert$</field>
+    <description>Honeypot: falha de integridade (alterados=$(altered), nomes suspeitos=$(skipped), cadeia_ok=$(chain_ok)). Evidencia pode ter sido adulterada.</description>
+    <group>integrity,attack,</group>
+  </rule>
+
+</group>

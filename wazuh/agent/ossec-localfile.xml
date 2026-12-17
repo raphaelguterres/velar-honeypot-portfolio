@@ -1,0 +1,68 @@
+<!--
+  Trecho para o /var/ossec/etc/ossec.conf do AGENTE na VPS do honeypot.
+  Copie os blocos para dentro do <ossec_config> existente (o agente aceita
+  varios blocos <ossec_config> no mesmo arquivo).
+
+  Troque 100.64.0.10 pelo IP NetBird da central Wazuh. O registro (1515) e o
+  envio de eventos (1514) passam so pela malha; as portas seguem fechadas na
+  internet.
+-->
+<ossec_config>
+  <client>
+    <server>
+      <address>100.64.0.10</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+    <enrollment>
+      <enabled>yes</enabled>
+      <manager_address>100.64.0.10</manager_address>
+      <port>1515</port>
+      <agent_name>honeypot-cowrie-01</agent_name>
+      <groups>honeypot</groups>
+      <!-- Senha de registro gerada na central; o arquivo fica so no agente, chmod 640 root:wazuh. -->
+      <authorization_pass_path>etc/authd.pass</authorization_pass_path>
+    </enrollment>
+  </client>
+
+  <!-- Eventos do Cowrie: uma linha JSON por evento. -->
+  <localfile>
+    <log_format>json</log_format>
+    <location>/srv/cowrie/log/cowrie.json</location>
+    <label key="honeypot">velar-cowrie</label>
+  </localfile>
+
+  <!--
+    Lacre diario de integridade (regras 100525/100526). only-future-events=no:
+    lacres feitos antes do agente existir tambem sobem para a central.
+  -->
+  <localfile>
+    <log_format>json</log_format>
+    <location>/var/log/velar-integrity.json</location>
+    <only-future-events>no</only-future-events>
+  </localfile>
+
+  <!--
+    Logs do kernel com o prefixo velar-egress-drop (regra 100520).
+    Wazuh 4.9+ le o journald direto; em versoes anteriores, instale o rsyslog
+    e troque por <location>/var/log/kern.log</location> com log_format syslog.
+  -->
+  <localfile>
+    <log_format>journald</log_format>
+    <location>journald</location>
+    <filter field="_TRANSPORT">^kernel$</filter>
+  </localfile>
+
+  <!-- O agente do honeypot nao e confiavel: nada de active response nele. -->
+  <active-response>
+    <disabled>yes</disabled>
+  </active-response>
+</ossec_config>
+
+<!--
+  E no /var/ossec/etc/local_internal_options.conf do agente (comandos remotos
+  vindos da central desligados; e o padrao, deixe explicito):
+    logcollector.remote_commands=0
+    wazuh_command.remote_commands=0
+    sca.remote_commands=0
+-->

@@ -1,0 +1,10 @@
+# Dados de runtime nunca entram no repositório
+*.env
+!*.env.example
+data/
+*.json.*
+# Resultados esperados dos testes (o *.json.* acima e para logs rotacionados do Cowrie)
+!wazuh/samples/expected/*.ids
+# Bytecode do Python
+__pycache__/
+*.pyc

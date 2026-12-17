@@ -1,0 +1,88 @@
+# Detection-as-code: cada commit testa scripts, firewall, lacre e regras.
+# Os mesmos comandos rodam no PC (ver tests/README.md).
+name: testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Imagens fixadas por digest (atualizar junto com a central/Cowrie).
+  SHELLCHECK_IMAGE: koalaman/shellcheck:stable@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f
+  DEBIAN_IMAGE: debian:12-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+  WAZUH_IMAGE: wazuh/wazuh-manager:4.14.9@sha256:9d07740f780024600101d759ddab9a4413bdcb3412ccb81dccc143b3cdc702a2
+
+jobs:
+  estatico:
+    name: shellcheck, XML e Compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" -x -S style \
+            tests/logtest.sh tests/integrity.sh tests/nft.sh \
+            integrity/velar-integrity.sh integrity/install.sh
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt/hardening "$SHELLCHECK_IMAGE" -x -S style hardening.sh
+      - name: XML das regras e do agente
+        run: |
+          python3 - <<'EOF'
+          import xml.dom.minidom as m
+          for f in ("wazuh/rules/cowrie_rules.xml", "wazuh/agent/ossec-localfile.xml"):
+              m.parseString("<r>" + open(f, encoding="utf-8").read() + "</r>")
+              print("ok   ", f)
+          EOF
+      - name: docker compose config
+        run: docker compose -f cowrie/docker-compose.yml config --quiet && echo "ok    compose"
+
+  firewall:
+    name: nftables (nft -c)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm --cap-add NET_ADMIN -v "$PWD:/src:ro" "$DEBIAN_IMAGE" bash /src/tests/nft.sh
+
+  integridade:
+    name: lacre de integridade
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/src:ro" "$DEBIAN_IMAGE" bash /src/tests/integrity.sh
+
+  relatorio:
+    name: gerador de relatório (LGPD)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I -m unittest discover -s tests -v
+
+  regras:
+    name: regras do Wazuh (wazuh-logtest 4.14.9)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tests/logtest.sh "$WAZUH_IMAGE"

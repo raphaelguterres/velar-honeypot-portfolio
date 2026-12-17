@@ -1,0 +1,21 @@
+[Unit]
+Description=VELAR: lacre diario de integridade das evidencias do honeypot
+Documentation=file:///opt/velar-honeypot/integrity/README.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/velar-integrity.sh seal
+# Nao precisa de rede: a linha gerada e levada pelo agente Wazuh.
+PrivateNetwork=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/velar-integrity /var/log
+ReadOnlyPaths=/srv/cowrie
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+# Le os arquivos do uid 999 do Cowrie sem precisar de mais nada.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH

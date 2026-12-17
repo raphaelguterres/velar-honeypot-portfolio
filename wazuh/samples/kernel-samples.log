@@ -1,0 +1,2 @@
+Dec 16 12:02:00 srv-web01 kernel: velar-egress-drop: container IN=br-cowrie OUT=eth0 SRC=172.30.22.22 DST=192.0.2.77 LEN=60 PROTO=TCP SPT=40312 DPT=80 SYN
+Dec 16 12:03:00 srv-web01 kernel: velar-egress-drop: host IN= OUT=eth0 SRC=203.0.113.10 DST=192.0.2.99 LEN=60 PROTO=TCP SPT=40400 DPT=4444 UID=999 SYN

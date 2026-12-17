@@ -1,0 +1,63 @@
+# Honeypot SSH Cowrie da VELAR Cyber.
+#
+# Porta 22 do host -> 2222 do container: feita por DNAT no nftables
+# (hardening/hardening.sh), NAO por "ports:". Motivos:
+#   - o Docker roda com "iptables": false (hardening/daemon.json), entao o
+#     nftables e a unica autoridade de firewall e o egress bloqueado vale;
+#   - o DNAT preserva o IP real do atacante (o docker-proxy trocaria pelo IP
+#     do gateway da bridge).
+# Por isso o IP do container e fixo (172.30.22.22) e a bridge tem nome fixo
+# (br-cowrie), usados pelas regras do nftables.
+#
+# Imagem fixada por digest: Cowrie 3.1.12, publicada em 2026-12-14
+# (uid 999:999, workdir /cowrie/cowrie-git). Testada em 2026-12-16: sobe com
+# read_only + cap_drop ALL e grava cowrie.json com os campos das regras.
+# Para atualizar: docker pull cowrie/cowrie:latest, pegue o novo digest com
+#   docker image inspect -f '{{index .RepoDigests 0}}' cowrie/cowrie:latest
+# confira '{{.Config.User}}' (precisa continuar 999:999) e troque abaixo.
+
+name: velar-honeypot
+
+services:
+  cowrie:
+    image: ${COWRIE_IMAGE:-cowrie/cowrie@sha256:c1eb55a0c1786fb7e29dad77b51974c50ddc8363c6fbcc876cdcfbd79bedf284}
+    container_name: cowrie
+    restart: unless-stopped
+    user: "999:999"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 384m
+    cpus: 0.75
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+      - /cowrie/cowrie-git/var/run:rw,noexec,nosuid,nodev,size=1m,uid=999,gid=999
+    volumes:
+      # Config minima, sobreposta ao cowrie.cfg.dist da imagem.
+      - ./cowrie.cfg:/cowrie/cowrie-git/etc/cowrie.cfg:ro
+      # cowrie.json (lido pelo agente Wazuh no host).
+      - /srv/cowrie/log:/cowrie/cowrie-git/var/log/cowrie
+      # Estado: chaves de host persistentes, downloads/ e tty/.
+      - /srv/cowrie/lib:/cowrie/cowrie-git/var/lib/cowrie
+    networks:
+      honeypot:
+        ipv4_address: 172.30.22.22
+    # Alternativa SEM o DNAT do nftables (perde o IP real e mistura o
+    # firewall do Docker com o nosso; nao recomendada):
+    # ports:
+    #   - "22:2222"
+
+networks:
+  honeypot:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-cowrie
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.enable_icc: "false"
+    ipam:
+      config:
+        - subnet: 172.30.22.0/24
+          gateway: 172.30.22.1

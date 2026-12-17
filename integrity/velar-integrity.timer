@@ -1,0 +1,11 @@
+[Unit]
+Description=VELAR: lacre diario de integridade (00:20 UTC)
+
+[Timer]
+OnCalendar=*-*-* 00:20:00 UTC
+# Se a VPS estava desligada no horario, roda ao ligar.
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
