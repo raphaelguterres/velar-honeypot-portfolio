@@ -45,7 +45,7 @@ disponibilidade, guardar o honeypot a longo prazo (ele é descartável).
                                ▼
 ┌──────────────── VPS principal (fora deste repositório) ────────────────────┐
 │  Wazuh manager (1514/1515 fechadas na internet, abertas só na malha)       │
-│   └─ regras 100500–100521 (wazuh/rules/cowrie_rules.xml)                   │
+│   └─ regras 100500–100526 (wazuh/rules/cowrie_rules.xml)                   │
 │  Fase 3: lista CDB/blocklist com exceções → nftables da VPS principal      │
 │  Fase 4: exportação diária agregada → página pública do site               │
 └────────────────────────────────────────────────────────────────────────────┘

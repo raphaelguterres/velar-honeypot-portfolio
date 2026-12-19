@@ -1,0 +1,24 @@
+// Parte comum de R1 a R3, incluída onde a regra tem a linha "//@contexto".
+// Espera: Eventos (um por EventId), Alvo (Chave, Dia, SessionId) e Info (uma linha
+// por Chave e Dia do evento). Devolve os detalhes por Chave e Dia, sem IP completo.
+// O sinal de R4 a R6 entra aqui: ComandosRecon, TentativasLogin, ComandosAposLogin.
+let Contexto = Alvo
+    | join kind=inner (Eventos) on SessionId
+    | summarize
+        Redes = make_set(SrcNet, 50),
+        IPsDistintos = dcount(SrcIp),
+        Sessoes = dcount(SessionId),
+        PrimeiroEvento = min(EventTime),
+        UltimoEvento = max(EventTime),
+        Hassh = make_set_if(Hassh, isnotempty(Hassh), 10),
+        VersaoCliente = make_set_if(ClientVersion, isnotempty(ClientVersion), 10),
+        Usuarios = make_set_if(Username, isnotempty(Username), 20),
+        ComandosRecon = countif(EventType == "cowrie.command.input"
+            and Command matches regex @"\b(uname|lscpu|nproc|free|whoami|hostname)\b|/proc/(cpuinfo|version|meminfo)|/etc/os-release"),
+        TentativasLogin = countif(EventType in ("cowrie.login.success", "cowrie.login.failed")),
+        ComandosAposLogin = countif(EventType == "cowrie.command.input"),
+        Chattr = countif(EventType == "cowrie.command.input" and Command has "chattr")
+        by Chave, Dia;
+Info
+| join kind=inner (Contexto) on Chave, Dia
+| extend TimeGenerated = PrimeiroEvento, Algoritmo = "SHA256"

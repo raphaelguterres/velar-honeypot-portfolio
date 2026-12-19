@@ -1,0 +1,413 @@
+/* Painel do honeypot: tema escuro com os tokens do VELAR Command Center
+   (command-center/public/styles/tokens.css, copiados aqui). */
+:root {
+  color-scheme: dark;
+
+  --vc-bg: #0a0a0b;
+  --vc-surface-1: #111112;
+  --vc-surface-2: #1b1b1c;
+  --vc-surface-3: #242426;
+  --vc-line: #2e2e31;
+  --vc-line-strong: #3a3a3a;
+
+  --vc-text: #f1f1ef;
+  --vc-text-muted: #a6a6a3;
+  --vc-text-faint: #7a7a77;
+
+  --vc-brand: #e5262f;
+  --vc-brand-dim: #3a1012;
+
+  --vc-ok: #2fbf71;
+  --vc-warn: #f2b134;
+  --vc-crit: #ff4d4f;
+  --vc-info: #6aa8ff;
+  --vc-unknown: #8a8a8f;
+
+  --vc-font: "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
+  --vc-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+
+  --vc-s1: 4px;
+  --vc-s2: 8px;
+  --vc-s3: 12px;
+  --vc-s4: 16px;
+  --vc-s5: 24px;
+
+  --vc-radius: 4px;
+  --vc-radius-sm: 2px;
+  --vc-shadow-float: 0 8px 24px rgb(0 0 0 / .5);
+  --vc-ease: 140ms ease-out;
+
+  /* Escala do mapa: um tom so, do mais fraco ao mais forte. Conferida com o
+     validador da skill dataviz (ordinal, fundo #111112): o passo 1 tem 2,22:1
+     sobre o fundo e a claridade sobe pelo menos 0,06 a cada passo. */
+  --mapa-0: var(--vc-surface-3);
+  --mapa-1: #9e0117;
+  --mapa-2: #bc0b20;
+  --mapa-3: #d42f34;
+  --mapa-4: #eb4848;
+  --mapa-5: #ff645f;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--vc-bg);
+  color: var(--vc-text);
+  font: 14px/1.45 var(--vc-font);
+}
+
+a { color: var(--vc-text-muted); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--vc-info); outline-offset: 2px; }
+.mono { font-family: var(--vc-mono); font-size: .92em; }
+
+/* ---- topo ---- */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vc-s2) var(--vc-s5);
+  padding: var(--vc-s3) var(--vc-s5);
+  background: var(--vc-surface-1);
+  border-bottom: 1px solid var(--vc-line);
+}
+.marca { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; }
+.marca span { color: var(--vc-text-muted); font-weight: 500; letter-spacing: 0; }
+.estado { margin: 0; display: inline-flex; align-items: center; gap: var(--vc-s2); color: var(--vc-text-muted); font-size: 13px; }
+.estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--vc-unknown); }
+.estado[data-estado="conectado"]::before { background: var(--vc-ok); box-shadow: 0 0 0 3px rgb(47 191 113 / .18); }
+.estado[data-estado="carregando"]::before,
+.estado[data-estado="reconectando"]::before,
+.estado[data-estado="iniciando"]::before { background: var(--vc-warn); }
+.estado[data-estado="desconectado"] { color: var(--vc-crit); }
+.estado[data-estado="desconectado"]::before { background: var(--vc-crit); }
+
+.janelas {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--vc-surface-2);
+  border: 1px solid var(--vc-line);
+  border-radius: var(--vc-radius);
+}
+.janelas button {
+  padding: var(--vc-s1) var(--vc-s3);
+  border: 0;
+  border-radius: var(--vc-radius-sm);
+  background: transparent;
+  color: var(--vc-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.janelas button:hover { color: var(--vc-text); background: var(--vc-surface-3); }
+.janelas button[aria-pressed="true"] { color: var(--vc-text); background: var(--vc-surface-3); box-shadow: inset 0 -2px 0 var(--vc-brand); }
+
+/* ---- filtro e avisos ---- */
+.faixa { display: flex; flex-wrap: wrap; gap: var(--vc-s2); padding: var(--vc-s3) var(--vc-s5) 0; }
+.filtro:empty, .avisos:empty { display: none; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px var(--vc-s3);
+  border: 1px solid var(--vc-line-strong);
+  border-radius: 999px;
+  background: var(--vc-surface-2);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--vc-text-muted); }
+.avisos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--vc-s1); width: 100%; }
+.avisos li {
+  padding: var(--vc-s2) var(--vc-s3);
+  border: 1px solid rgb(242 177 52 / .3);
+  border-left: 3px solid var(--vc-warn);
+  border-radius: var(--vc-radius);
+  background: rgb(242 177 52 / .06);
+}
+.avisos li::before { content: "Aviso · "; color: var(--vc-warn); font-weight: 600; }
+
+/* ---- grade ---- */
+/* O mapa e as sessoes ficam na coluna da esquerda; a lateral ocupa a
+   altura das duas linhas. A segunda linha (1fr) absorve a sobra, para o
+   mapa nao ganhar um vazio embaixo quando a lateral for mais alta. */
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "mapa lateral" "terminal lateral" "sessoes lateral";
+  align-items: start;
+  gap: var(--vc-s4);
+  padding: var(--vc-s4) var(--vc-s5);
+}
+.mapa-area { grid-area: mapa; }
+.lateral { grid-area: lateral; }
+.sessoes-area { grid-area: sessoes; }
+.terminal-area { grid-area: terminal; }
+.grade > .cartao { transition: opacity var(--vc-ease); }
+.grade.carregando > .cartao { opacity: .55; }
+.cartao {
+  min-width: 0;
+  padding: var(--vc-s4);
+  background: var(--vc-surface-1);
+  border: 1px solid var(--vc-line);
+  border-radius: var(--vc-radius);
+}
+.cartao-topo { display: flex; align-items: baseline; gap: var(--vc-s3); margin-bottom: var(--vc-s3); }
+.cartao h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vc-text-muted); }
+.periodo { color: var(--vc-text-faint); font-size: 12px; }
+.vazio { margin: 0; padding: var(--vc-s2) 0; color: var(--vc-text-faint); }
+
+/* ---- mapa ---- */
+.mapa-area { position: relative; }
+.mapa-caixa svg { display: block; width: 100%; height: auto; }
+.pais { fill: var(--mapa-0); stroke: var(--vc-surface-1); stroke-width: .4; transition: fill var(--vc-ease); }
+.pais.n0, .pais.sem-codigo { fill: var(--mapa-0); }
+.pais.n1 { fill: var(--mapa-1); }
+.pais.n2 { fill: var(--mapa-2); }
+.pais.n3 { fill: var(--mapa-3); }
+.pais.n4 { fill: var(--mapa-4); }
+.pais.n5 { fill: var(--mapa-5); }
+path.pais[data-iso] { cursor: pointer; }
+path.pais[data-iso]:hover { filter: brightness(1.3); stroke: var(--vc-text); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pais.escolhido { stroke: var(--vc-text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+.mapa-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--vc-s3);
+  margin-top: var(--vc-s3);
+  font-size: 12px;
+  color: var(--vc-text-muted);
+}
+.legenda { display: inline-flex; align-items: center; gap: var(--vc-s2); }
+.faixas { display: inline-flex; gap: 2px; }
+.faixa-cor { display: inline-block; width: 22px; height: 10px; border-radius: var(--vc-radius-sm); }
+.faixa-cor.n0 { background: var(--mapa-0); }
+.faixa-cor.n1 { background: var(--mapa-1); }
+.faixa-cor.n2 { background: var(--mapa-2); }
+.faixa-cor.n3 { background: var(--mapa-3); }
+.faixa-cor.n4 { background: var(--mapa-4); }
+.faixa-cor.n5 { background: var(--mapa-5); }
+.fora-do-mapa { margin: 0; }
+.fora-do-mapa:empty { display: none; }
+
+.dica {
+  position: absolute;
+  z-index: 4;
+  left: var(--x, 0);
+  top: var(--y, 0);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--vc-s2) var(--vc-s3);
+  pointer-events: none;
+  background: var(--vc-surface-3);
+  border: 1px solid var(--vc-line-strong);
+  border-radius: var(--vc-radius);
+  box-shadow: var(--vc-shadow-float);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dica strong { font-size: 14px; }
+.dica span { color: var(--vc-text-muted); }
+
+/* ---- lateral ---- */
+.resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vc-s2); margin: 0; }
+.numero { padding: var(--vc-s3); background: var(--vc-surface-2); border-radius: var(--vc-radius); }
+.numero dt { font-size: 12px; color: var(--vc-text-muted); }
+.numero dd { margin: 2px 0 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.internos { margin: var(--vc-s2) 0 0; font-size: 12px; color: var(--vc-text-faint); }
+.internos:empty { display: none; }
+.listas { display: grid; gap: var(--vc-s4); margin-top: var(--vc-s4); }
+.lista h3 { display: flex; justify-content: space-between; margin: 0 0 var(--vc-s1); font-size: 12px; font-weight: 600; color: var(--vc-text-muted); }
+.lista h3 small { font-weight: 400; color: var(--vc-text-faint); }
+.lista ol { list-style: none; margin: 0; padding: 0; }
+.lista ol.rolavel { max-height: 232px; overflow-y: auto; }
+.linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--vc-s2);
+  align-items: baseline;
+  width: 100%;
+  padding: 3px var(--vc-s2) 8px;
+  border: 0;
+  border-radius: var(--vc-radius-sm);
+  background: transparent;
+  text-align: left;
+}
+button.linha { cursor: pointer; }
+button.linha:hover, li.escolhido > .linha { background: var(--vc-surface-2); }
+.rotulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.valor { color: var(--vc-text-muted); font-variant-numeric: tabular-nums; }
+.barra {
+  position: absolute;
+  left: var(--vc-s2);
+  bottom: 3px;
+  width: calc((100% - 2 * var(--vc-s2)) * var(--p, 0));
+  min-width: 2px;
+  height: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--mapa-3);
+}
+
+/* ---- sessoes ---- */
+.sessoes { list-style: none; margin: 0; padding: 0; }
+.sessao + .sessao { border-top: 1px solid var(--vc-line); }
+.sessao-botao {
+  display: block;
+  width: 100%;
+  padding: var(--vc-s2);
+  border: 0;
+  border-radius: var(--vc-radius-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.sessao-botao:hover { background: var(--vc-surface-2); }
+.linha1 {
+  display: grid;
+  grid-template-columns: 70px 130px 120px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  gap: var(--vc-s3);
+  align-items: baseline;
+}
+.linha1 > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha2 {
+  display: block;
+  margin: 2px 0 0 calc(70px + var(--vc-s3));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vc-text-muted);
+  font-size: 12px;
+}
+.hora, .provedor, .cliente { color: var(--vc-text-muted); }
+.login.recusado { color: var(--vc-text-faint); }
+.sessao.interno { opacity: .55; }
+.etiqueta {
+  margin-left: var(--vc-s2);
+  padding: 0 var(--vc-s2);
+  border: 1px solid var(--vc-line-strong);
+  border-radius: 999px;
+  color: var(--vc-text-muted);
+  font-size: 11px;
+}
+.paginas { display: flex; justify-content: flex-end; align-items: center; gap: var(--vc-s3); margin-top: var(--vc-s3); color: var(--vc-text-muted); font-size: 12px; }
+.paginas:empty { display: none; }
+.paginas button { padding: var(--vc-s1) var(--vc-s3); border: 1px solid var(--vc-line); border-radius: var(--vc-radius); background: var(--vc-surface-2); cursor: pointer; }
+.paginas button:disabled { opacity: .4; cursor: default; }
+
+/* ---- terminal ao vivo ---- */
+/* As mesmas linhas do cowrie/ao-vivo.sh, com cara de terminal: fundo preto,
+   fonte mono e colunas fixas (hora, tipo, IP, texto). */
+.terminal-area { padding: 0; overflow: hidden; background: #050506; border-color: var(--vc-line-strong); }
+.terminal-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--vc-s3);
+  padding: var(--vc-s2) var(--vc-s3);
+  background: var(--vc-surface-2);
+  border-bottom: 1px solid var(--vc-line);
+}
+.terminal-topo h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vc-text-muted); }
+.terminal-luzes { display: inline-flex; gap: 6px; }
+.terminal-luzes i { width: 10px; height: 10px; border-radius: 50%; background: var(--vc-surface-3); }
+.terminal-luzes i:first-child { background: var(--vc-brand); }
+.terminal-cmd { color: var(--vc-text-faint); }
+#terminal-info { margin-left: auto; }
+.terminal {
+  height: 340px;
+  margin: 0;
+  padding: var(--vc-s3);
+  overflow-y: auto;
+  list-style: none;
+  font: 12.5px/1.55 var(--vc-mono);
+  color: #d7d7d4;
+}
+.terminal:focus-visible { outline: 1px solid var(--vc-line-strong); outline-offset: -1px; }
+.terminal li { display: flex; gap: 2ch; white-space: pre; }
+.terminal li:hover { background: #101012; }
+.t-hora { flex: none; width: 8ch; color: var(--vc-text-faint); }
+.t-tipo { flex: none; width: 12ch; color: var(--vc-text-muted); }
+.t-ip {
+  flex: none;
+  width: 15ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vc-info);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.t-ip:hover { text-decoration: underline; }
+.t-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.t-login-ok .t-tipo, .t-login-ok .t-texto { color: var(--vc-warn); }
+.t-comando .t-texto { color: var(--vc-text); }
+.t-download .t-tipo, .t-arquivo .t-tipo, .t-upload .t-tipo, .t-download .t-texto, .t-arquivo .t-texto, .t-upload .t-texto { color: var(--vc-crit); }
+.t-conexao .t-tipo { color: var(--vc-ok); }
+.t-saiu .t-tipo, .t-saiu .t-texto, .t-login-falhou .t-texto { color: var(--vc-text-faint); }
+.terminal li.interno { opacity: .5; }
+.terminal .cursor { color: var(--vc-ok); animation: piscar 1s steps(1) infinite; }
+@keyframes piscar { 50% { opacity: 0; } }
+
+/* ---- detalhe por IP ---- */
+.detalhe {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(580px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--vc-surface-1);
+  border-left: 1px solid var(--vc-line-strong);
+  box-shadow: var(--vc-shadow-float);
+}
+.detalhe-topo { display: flex; align-items: center; justify-content: space-between; padding: var(--vc-s3) var(--vc-s4); border-bottom: 1px solid var(--vc-line); }
+.detalhe-topo h2 { margin: 0; font-size: 18px; }
+.fechar { width: 32px; height: 32px; border: 1px solid var(--vc-line); border-radius: var(--vc-radius); background: var(--vc-surface-2); font-size: 18px; line-height: 1; cursor: pointer; }
+.detalhe-corpo { flex: 1; overflow-y: auto; padding: var(--vc-s4); }
+.detalhe-origem, .detalhe-periodo { margin: 0 0 var(--vc-s2); color: var(--vc-text-muted); }
+.bloco { margin-top: var(--vc-s4); padding-top: var(--vc-s3); border-top: 1px solid var(--vc-line); }
+.bloco h3 { margin: 0 0 var(--vc-s2); font-size: 13px; font-weight: 600; }
+.logins, .arquivos { list-style: none; margin: 0 0 var(--vc-s2); padding: 0; font-size: 13px; }
+.logins time, .logins .recusado { color: var(--vc-text-faint); }
+.comandos {
+  max-height: 320px;
+  margin: var(--vc-s2) 0;
+  padding: var(--vc-s3);
+  overflow: auto;
+  background: var(--vc-bg);
+  border: 1px solid var(--vc-line);
+  border-radius: var(--vc-radius);
+  font: 12px/1.5 var(--vc-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nota { margin: var(--vc-s2) 0 0; color: var(--vc-warn); font-size: 12px; }
+.hash { color: var(--vc-text-faint); }
+
+/* ---- rodape ---- */
+.rodape { padding: 0 var(--vc-s5) var(--vc-s5); color: var(--vc-text-faint); font-size: 12px; }
+
+@media (max-width: 1000px) {
+  .grade { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "mapa" "terminal" "lateral" "sessoes"; }
+  .linha1 { grid-template-columns: 64px 124px minmax(0, 1fr) minmax(0, 1fr); }
+  .linha1 .provedor, .linha1 .cliente { display: none; }
+  .linha2 { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .terminal .cursor { animation: none; }
+}

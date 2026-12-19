@@ -1,0 +1,23 @@
+// R5 - Tentativa de senhas (T1110.001). Só alerta: não cria incidente.
+// 10 ou mais logins (aceitos ou não) do mesmo IP em 2 minutos de EventTime,
+// como a regra Wazuh 100510. Um resultado por rede /24 por hora: entra o IP cuja
+// rajada chegou na última hora (com 10 minutos de folga para a ingestão).
+// As contagens cobrem as últimas 2 horas do IP.
+let Agora = now();
+let Fim = Agora - 10m;
+let Inicio = Fim - 1h;
+let Eventos = VelarHoneypot_CL
+    | where TimeGenerated > Agora - 2h and TimeGenerated <= Fim
+    | summarize arg_min(TimeGenerated, *) by EventId;
+let Logins = Eventos
+    | where EventType in ("cowrie.login.success", "cowrie.login.failed")
+    | sort by SrcIp asc, EventTime asc
+    | extend Rajada = prev(SrcIp, 9) == SrcIp and EventTime - prev(EventTime, 9) <= 2m;
+let Alvo = Logins | where Rajada and TimeGenerated > Inicio | distinct SrcIp;
+Logins
+| where SrcIp in (Alvo)
+| summarize PrimeiroEvento = min(EventTime), UltimoEvento = max(EventTime), IPsDistintos = dcount(SrcIp),
+    TentativasLogin = count(), LoginsAceitos = countif(EventType == "cowrie.login.success"),
+    Usuarios = make_set_if(Username, isnotempty(Username), 20) by SrcNet
+| extend TimeGenerated = PrimeiroEvento
+| project TimeGenerated, SrcNet, IPsDistintos, TentativasLogin, LoginsAceitos, Usuarios, PrimeiroEvento, UltimoEvento

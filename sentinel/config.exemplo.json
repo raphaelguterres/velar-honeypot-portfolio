@@ -1,0 +1,19 @@
+{
+  "tenant_id": "00000000-0000-0000-0000-000000000000",
+  "client_id": "00000000-0000-0000-0000-000000000000",
+  "certificado_der": "~/.velar-sentinel/velar-honeypot-sentinel-sender.der",
+  "chave_pem": "~/.velar-sentinel/velar-honeypot-sentinel-sender.key.pem",
+  "endpoint": "https://exemplo.brazilsouth-1.ingest.monitor.azure.com",
+  "dcr_id": "dcr-00000000000000000000000000000000",
+  "openssl": "C:/Program Files/Git/mingw64/bin/openssl.exe",
+  "ssh": "C:/Windows/System32/OpenSSH/ssh.exe",
+  "host": "honeypot",
+  "stream": "Custom-VelarHoneypot",
+  "stream_hash": "Custom-VelarHoneypotHash",
+  "pasta_estado": "data/sentinel",
+  "bases_geo": "painel/bases",
+  "limite_bytes_dia": 25000000,
+  "limite_eventos_dia": 120000,
+  "limite_leitura_bytes": 67108864,
+  "virustotal_chave": "~/.velar-sentinel/virustotal.key"
+}

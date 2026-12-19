@@ -8,3 +8,10 @@ data/
 # Bytecode do Python
 __pycache__/
 *.pyc
+# Bases DB-IP do painel local (baixadas por painel/atualizar-bases.py)
+painel/bases/
+# Credenciais do enviador ao Sentinel ficam fora do repositório (~/.velar-sentinel)
+*.pem
+*.der
+*.key
+sentinel/config.json

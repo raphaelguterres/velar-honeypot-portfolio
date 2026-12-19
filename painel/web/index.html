@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do honeypot · VELAR</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<header class="topo">
+  <h1 class="marca">VELAR <span>· Honeypot</span></h1>
+  <p id="estado" class="estado" data-estado="iniciando" role="status" aria-live="polite">iniciando</p>
+  <nav class="janelas" aria-label="Período">
+    <button type="button" data-janela="24h" aria-pressed="true">24 h</button>
+    <button type="button" data-janela="7d" aria-pressed="false">7 dias</button>
+    <button type="button" data-janela="14d" aria-pressed="false">14 dias</button>
+  </nav>
+</header>
+
+<div class="faixa">
+  <div id="filtro" class="filtro"></div>
+  <ul id="avisos" class="avisos" aria-label="Avisos"></ul>
+</div>
+
+<main id="conteudo" class="grade">
+  <section class="cartao mapa-area" aria-labelledby="titulo-mapa">
+    <header class="cartao-topo">
+      <h2 id="titulo-mapa">Origem dos ataques</h2>
+      <span id="periodo" class="periodo">últimas 24 h</span>
+    </header>
+    <div id="mapa" class="mapa-caixa">
+<!--MAPA-->
+    </div>
+    <div class="mapa-rodape">
+      <div id="legenda" class="legenda" aria-hidden="true"></div>
+      <p id="fora-do-mapa" class="fora-do-mapa"></p>
+    </div>
+    <div id="dica" class="dica" role="tooltip" hidden></div>
+  </section>
+
+  <aside class="cartao lateral" aria-label="Resumo e listas">
+    <dl id="resumo" class="resumo"></dl>
+    <p id="internos" class="internos"></p>
+    <div id="listas" class="listas"></div>
+  </aside>
+
+  <section class="cartao terminal-area" aria-labelledby="titulo-terminal">
+    <header class="terminal-topo">
+      <span class="terminal-luzes" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h2 id="titulo-terminal">Terminal ao vivo</h2>
+      <span class="terminal-cmd mono">velar@honeypot: ao-vivo.sh</span>
+      <span id="terminal-info" class="periodo"></span>
+    </header>
+    <ol id="terminal" class="terminal" aria-live="off" tabindex="0"></ol>
+  </section>
+  <section class="cartao sessoes-area" aria-labelledby="titulo-sessoes">
+    <header class="cartao-topo">
+      <h2 id="titulo-sessoes">Sessões ao vivo</h2>
+      <span id="sessoes-total" class="periodo"></span>
+    </header>
+    <ol id="sessoes" class="sessoes"></ol>
+    <nav id="paginas" class="paginas" aria-label="Páginas de sessões"></nav>
+  </section>
+</main>
+
+<aside id="detalhe" class="detalhe" aria-labelledby="detalhe-ip" hidden>
+  <header class="detalhe-topo">
+    <h2 id="detalhe-ip" class="mono"></h2>
+    <button type="button" id="fechar-detalhe" class="fechar" aria-label="Fechar o histórico">×</button>
+  </header>
+  <div id="detalhe-corpo" class="detalhe-corpo"></div>
+</aside>
+
+<footer class="rodape">
+  <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a> (CC BY 4.0)
+  · Mapa: Natural Earth (domínio público) · <span id="base-info"></span>
+  · Horários de Brasília · IPs completos só neste PC: não publique esta tela.
+</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

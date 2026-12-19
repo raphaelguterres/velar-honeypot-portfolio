@@ -1,0 +1,23 @@
+// R6 - Login aceito seguido de comando (T1078, T1059.004). Só alerta: não cria incidente.
+// Um resultado por rede /24 por hora: entra a sessão com login.success e pelo
+// menos um command.input, quando os dois já chegaram e o último deles chegou na
+// última hora (com 10 minutos de folga para a ingestão).
+let Agora = now();
+let Fim = Agora - 10m;
+let Inicio = Fim - 1h;
+let Eventos = VelarHoneypot_CL
+    | where TimeGenerated > Agora - 2h and TimeGenerated <= Fim
+    | summarize arg_min(TimeGenerated, *) by EventId;
+Eventos
+| where EventType in ("cowrie.login.success", "cowrie.command.input")
+| summarize Login = minif(TimeGenerated, EventType == "cowrie.login.success"),
+    PrimeiroComando = minif(TimeGenerated, EventType == "cowrie.command.input"),
+    Comandos = countif(EventType == "cowrie.command.input"),
+    Usuario = take_anyif(Username, EventType == "cowrie.login.success"),
+    Inicial = min(EventTime), Final = max(EventTime), Ip = take_any(SrcIp), SrcNet = take_any(SrcNet) by SessionId
+| where isnotnull(Login) and Comandos > 0 and max_of(Login, PrimeiroComando) > Inicio
+| summarize PrimeiroEvento = min(Inicial), UltimoEvento = max(Final), Sessoes = dcount(SessionId),
+    IPsDistintos = dcount(Ip), ComandosAposLogin = sum(Comandos),
+    Usuarios = make_set_if(Usuario, isnotempty(Usuario), 20) by SrcNet
+| extend TimeGenerated = PrimeiroEvento
+| project TimeGenerated, SrcNet, IPsDistintos, Sessoes, ComandosAposLogin, Usuarios, PrimeiroEvento, UltimoEvento

@@ -1,0 +1,40 @@
+// R2 - Campanha em vários IPs (correlação).
+// Chave: o mesmo FileSha256 gravado por 3 ou mais IPs, ou o mesmo HASSH com a
+// mesma sequência de comandos em 3 ou mais IPs. Um alerta por chave por dia UTC
+// do evento (EventTime): só sai o par chave e dia cujo terceiro IP chegou na
+// última hora (com 10 minutos de folga; olha 14 dias de chegadas, ver R1).
+let Agora = now();
+let Fim = Agora - 10m;
+let Inicio = Fim - 1h;
+let Eventos = VelarHoneypot_CL
+    | where TimeGenerated > Agora - 14d and TimeGenerated <= Fim
+    | summarize arg_min(TimeGenerated, *) by EventId;
+let PorArquivo = Eventos
+    | where EventType in ("cowrie.session.file_download", "cowrie.session.file_upload") and isnotempty(FileSha256)
+    | project Chave = FileSha256, Tipo = "arquivo", FileSha256, SessionId, SrcIp, TimeGenerated, EventTime;
+let HasshDaSessao = Eventos
+    | where EventType == "cowrie.client.kex" and isnotempty(Hassh)
+    | summarize HasshSessao = take_any(Hassh) by SessionId;
+let PorComandos = Eventos
+    | where EventType == "cowrie.command.input"
+    | sort by EventTime asc
+    | summarize Comandos = make_list(Command), TimeGenerated = max(TimeGenerated), EventTime = min(EventTime),
+        SrcIp = take_any(SrcIp) by SessionId
+    | join kind=inner (HasshDaSessao) on SessionId
+    | project Chave = hash_sha256(strcat(HasshSessao, "|", strcat_array(Comandos, "\n"))), Tipo = "comandos",
+        FileSha256 = "", SessionId, SrcIp, TimeGenerated, EventTime;
+let Gravacoes = union PorArquivo, PorComandos
+    | extend Dia = startofday(EventTime);
+// O terceiro IP é contado dentro de cada dia do evento (ver R1).
+let Limiar = Gravacoes
+    | summarize PrimeiraDoIp = min(TimeGenerated) by Chave, Dia, SrcIp
+    | sort by Chave asc, Dia asc, PrimeiraDoIp asc
+    | extend Ordem = row_number(1, prev(Chave) != Chave or prev(Dia) != Dia)
+    | where Ordem == 3 and PrimeiraDoIp > Inicio
+    | project Chave, Dia;
+let DoDia = Gravacoes | join kind=inner (Limiar) on Chave, Dia;
+let Alvo = DoDia | distinct Chave, Dia, SessionId;
+let Info = DoDia
+    | summarize Tipo = take_any(Tipo), FileSha256 = take_anyif(FileSha256, isnotempty(FileSha256)) by Chave, Dia;
+//@contexto
+| project TimeGenerated, Chave, Tipo, FileSha256, Algoritmo, Redes, IPsDistintos, Sessoes, PrimeiroEvento, UltimoEvento, Hassh, VersaoCliente, Usuarios, ComandosRecon, TentativasLogin, ComandosAposLogin

@@ -1,0 +1,18 @@
+// R7 - Sensor silencioso (operacional). Cria incidente.
+// Dispara quando o enviador está vivo (pulsação na última hora), a pulsação mais
+// recente diz que nada ficou pendente (SenderBacklog 0; -1 é leitura que falhou)
+// e mesmo assim nenhum evento do Cowrie chegou na última hora: o Cowrie parou,
+// ou parou de registrar. PC desligado ou teto diário atingido não disparam: sem
+// pulsação, a regra não tem do que concluir.
+let Agora = now();
+let Inicio = Agora - 1h;
+let Eventos = VelarHoneypot_CL
+    | where TimeGenerated > Inicio and TimeGenerated <= Agora
+    | summarize arg_min(TimeGenerated, *) by EventId;
+let TotalCowrie = toscalar(Eventos | where EventType startswith "cowrie." | count);
+Eventos
+| where EventType == "velar.sender.heartbeat"
+| summarize Pulsacoes = count(), arg_max(TimeGenerated, SenderBacklog, SenderSent)
+| where Pulsacoes > 0 and SenderBacklog == 0 and TotalCowrie == 0
+| extend UltimaPulsacao = TimeGenerated, EventosCowrie = TotalCowrie
+| project TimeGenerated, UltimaPulsacao, Pulsacoes, SenderBacklog, SenderSent, EventosCowrie

@@ -1,0 +1,29 @@
+// R3 - Transferência de arquivo (T1105): upload por SCP/SFTP ou download com URL.
+// Um alerta por arquivo (hash, ou a URL quando não há hash) por dia UTC do evento
+// (EventTime): só sai o par arquivo e dia cuja primeira chegada caiu na última
+// hora (com 10 minutos de folga; olha 14 dias de chegadas, ver R1).
+// URL com host IP fica só mascarada (UrlMasked); a entidade URL leva só nome.
+let Agora = now();
+let Fim = Agora - 10m;
+let Inicio = Fim - 1h;
+let Eventos = VelarHoneypot_CL
+    | where TimeGenerated > Agora - 14d and TimeGenerated <= Fim
+    | summarize arg_min(TimeGenerated, *) by EventId;
+let Transferencias = Eventos
+    | where EventType == "cowrie.session.file_upload"
+        or (EventType in ("cowrie.session.file_download", "cowrie.session.file_download.failed") and isnotempty(Url))
+    | extend Chave = iff(isnotempty(FileSha256), FileSha256, hash_sha256(Url)), Dia = startofday(EventTime)
+    | project Chave, Dia, FileSha256, Url, UrlMasked, EventType, SessionId, TimeGenerated;
+// "Primeira do dia": por dia do evento (ver R1).
+let Novas = Transferencias
+    | summarize PrimeiraChegada = min(TimeGenerated) by Chave, Dia
+    | where PrimeiraChegada > Inicio
+    | project Chave, Dia;
+let DoDia = Transferencias | join kind=inner (Novas) on Chave, Dia;
+let Alvo = DoDia | distinct Chave, Dia, SessionId;
+let Info = DoDia
+    | summarize FileSha256 = take_anyif(FileSha256, isnotempty(FileSha256)), Url = take_any(Url),
+        UrlMasked = take_any(UrlMasked), Tipos = make_set(EventType) by Chave, Dia;
+//@contexto
+| extend UrlEntity = iff(Url == UrlMasked, Url, "")
+| project TimeGenerated, Chave, Tipos, FileSha256, Algoritmo, UrlEntity, UrlMasked, Redes, IPsDistintos, Sessoes, PrimeiroEvento, UltimoEvento, Hassh, VersaoCliente, Usuarios, ComandosRecon, TentativasLogin, ComandosAposLogin

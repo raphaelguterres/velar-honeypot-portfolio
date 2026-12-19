@@ -1,0 +1,24 @@
+// R4 - Reconhecimento do sistema (T1082). Só alerta: não cria incidente.
+// Conta os comandos de reconhecimento dentro de cada linha: a sonda da campanha
+// Outlaw (17/12) manda 14 numa linha só, que é um evento. Um resultado por rede
+// /24 por hora: entra a sessão cuja soma chegou a 3 com um evento que chegou na
+// última hora (com 10 minutos de folga para a ingestão).
+let Agora = now();
+let Fim = Agora - 10m;
+let Inicio = Fim - 1h;
+let Eventos = VelarHoneypot_CL
+    | where TimeGenerated > Agora - 2h and TimeGenerated <= Fim
+    | summarize arg_min(TimeGenerated, *) by EventId;
+let Recon = Eventos
+    | where EventType == "cowrie.command.input"
+    | extend N = array_length(extract_all(@"(\b(?:uname|lscpu|nproc|free)\b|/proc/(?:cpuinfo|version)|/etc/os-release)", Command))
+    | where N > 0
+    | sort by SessionId asc, TimeGenerated asc
+    | extend Acumulado = row_cumsum(N, SessionId != prev(SessionId));
+let Alvo = Recon | where Acumulado >= 3 and Acumulado - N < 3 and TimeGenerated > Inicio | distinct SessionId;
+Recon
+| where SessionId in (Alvo)
+| summarize PrimeiroEvento = min(EventTime), UltimoEvento = max(EventTime), Sessoes = dcount(SessionId),
+    IPsDistintos = dcount(SrcIp), ComandosRecon = sum(N) by SrcNet
+| extend TimeGenerated = PrimeiroEvento
+| project TimeGenerated, SrcNet, IPsDistintos, Sessoes, ComandosRecon, PrimeiroEvento, UltimoEvento

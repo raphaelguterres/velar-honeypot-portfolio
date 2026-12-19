@@ -1,0 +1,40 @@
+// R1 - Persistência por chave SSH (T1098.004; T1222.002 quando há chattr).
+// Um alerta por chave por dia UTC do evento (EventTime): só sai o par chave e dia
+// cuja primeira chegada caiu na última hora (com 10 minutos de folga para a
+// ingestão). Carga atrasada não esconde o dia seguinte. Para não repetir, a
+// consulta olha 14 dias de chegadas, o maior atraso que o enviador alcança.
+let Agora = now();
+let Fim = Agora - 10m;
+let Inicio = Fim - 1h;
+let Eventos = VelarHoneypot_CL
+    | where TimeGenerated > Agora - 14d and TimeGenerated <= Fim
+    | summarize arg_min(TimeGenerated, *) by EventId;
+let Destino = @"/\.ssh/authorized_keys2?$";
+let PorArquivo = Eventos
+    | where EventType in ("cowrie.session.file_download", "cowrie.session.file_upload")
+        and DestFile matches regex Destino and isnotempty(FileSha256)
+    | project Chave = FileSha256, Origem = "arquivo", FileSha256, SessionId, TimeGenerated, EventTime;
+// Gravação por comando só conta na sessão sem o arquivo correspondente
+// (o Cowrie também registra o redirecionamento como download).
+let PorComando = Eventos
+    | where EventType == "cowrie.command.input"
+        and Command matches regex @"(>>?|\btee\b[^|;&]*)\s*\S*\.ssh/authorized_keys2?\b"
+        and SessionId !in ((PorArquivo | project SessionId))
+    | project Chave = hash_sha256(Command), Origem = "comando", FileSha256 = "", SessionId, TimeGenerated, EventTime;
+let Gravacoes = union PorArquivo, PorComando
+    | extend Dia = startofday(EventTime);
+// "Primeira do dia": a primeira chegada de cada par chave e dia do evento. O dia
+// é o do EventTime, para a chegada de ontem (ou atrasada) não esconder a de hoje.
+let Novas = Gravacoes
+    | summarize PrimeiraChegada = min(TimeGenerated) by Chave, Dia
+    | where PrimeiraChegada > Inicio
+    | project Chave, Dia;
+let DoDia = Gravacoes | join kind=inner (Novas) on Chave, Dia;
+let Alvo = DoDia | distinct Chave, Dia, SessionId;
+let Info = DoDia
+    | summarize Origem = take_any(Origem), FileSha256 = take_anyif(FileSha256, isnotempty(FileSha256)) by Chave, Dia;
+//@contexto
+| extend Descricao = strcat("Chave SSH gravada em authorized_keys (T1098.004)",
+    iff(Chattr > 0, " com chattr para travar o arquivo (T1222.002)", ""),
+    ". Redes de origem: ", strcat_array(Redes, ", "), ".")
+| project TimeGenerated, Chave, Origem, FileSha256, Algoritmo, Descricao, Redes, IPsDistintos, Sessoes, PrimeiroEvento, UltimoEvento, Hassh, VersaoCliente, Usuarios, ComandosRecon, TentativasLogin, ComandosAposLogin

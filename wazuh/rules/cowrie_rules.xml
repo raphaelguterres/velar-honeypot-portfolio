@@ -70,6 +70,74 @@
     </mitre>
   </rule>
 
+  <!--
+    Persistencia por chave SSH (campanha Outlaw e parecidas). O Cowrie registra
+    o redirecionamento "echo ... >> .ssh/authorized_keys" como file_download
+    com destfile; o comando em si cai na 100507.
+  -->
+  <rule id="100506" level="12">
+    <if_sid>100504</if_sid>
+    <field name="destfile" type="pcre2">/\.ssh/authorized_keys2?$</field>
+    <description>Cowrie: chave SSH gravada em $(destfile) por $(src_ip) (sha256=$(shasum)).</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <!-- Filhas da 100503 em ordem: chave SSH, chattr, reconhecimento. -->
+  <rule id="100507" level="12">
+    <if_sid>100503</if_sid>
+    <field name="input">authorized_keys</field>
+    <description>Cowrie: comando mexe em authorized_keys, vindo de $(src_ip): $(input)</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+    <group>attack,</group>
+  </rule>
+
+  <rule id="100508" level="10">
+    <if_sid>100503</if_sid>
+    <field name="input">chattr</field>
+    <description>Cowrie: chattr para travar arquivos, vindo de $(src_ip): $(input)</description>
+    <mitre>
+      <id>T1222.002</id>
+    </mitre>
+  </rule>
+
+  <!--
+    Sonda num comando so: 3 ou mais comandos de reconhecimento na mesma linha
+    (a campanha Outlaw de 17/12 manda 14 juntos). A 100512 conta eventos e nao
+    pega esse caso.
+  -->
+  <rule id="100513" level="10">
+    <if_sid>100503</if_sid>
+    <field name="input" type="pcre2">(?s)(?:.*?(?:uname|/proc/cpuinfo|/proc/version|lscpu|nproc|\bfree\b|/etc/os-release)){3}</field>
+    <description>Cowrie: sonda de reconhecimento num comando so (3+ comandos), vindo de $(src_ip).</description>
+    <mitre>
+      <id>T1082</id>
+    </mitre>
+  </rule>
+
+  <rule id="100511" level="8">
+    <if_sid>100503</if_sid>
+    <field name="input" type="pcre2">uname|/proc/cpuinfo|/proc/version|lscpu|nproc|\bfree\b|/etc/os-release</field>
+    <description>Cowrie: comando de reconhecimento do sistema, vindo de $(src_ip): $(input)</description>
+    <mitre>
+      <id>T1082</id>
+    </mitre>
+  </rule>
+
+  <!-- Correlacao: 3 comandos de reconhecimento na mesma sessao em 5 minutos. -->
+  <rule id="100512" level="10" frequency="3" timeframe="300">
+    <if_matched_sid>100511</if_matched_sid>
+    <same_field>session</same_field>
+    <description>Cowrie: reconhecimento do sistema (3+ comandos na sessao $(session)).</description>
+    <mitre>
+      <id>T1082</id>
+    </mitre>
+  </rule>
+
   <!-- Correlacao: forca bruta da mesma origem (10 falhas em 2 minutos). -->
   <rule id="100510" level="6" frequency="10" timeframe="120">
     <if_matched_sid>100501</if_matched_sid>
