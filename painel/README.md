@@ -1,8 +1,8 @@
 # Painel local do honeypot
 
 Mostra no PC, ao vivo, de onde o honeypot está sendo atacado: mapa-múndi
-pintado pelo número de IPs de cada país, totais do período, listas de
-países, provedores, usuários, senhas e comandos, um terminal ao vivo com as
+pintado pelo número de IPs de cada país, linha do tempo das sessões, totais
+do período, técnicas MITRE ATT&CK, listas de países, provedores, usuários, senhas e comandos, um terminal ao vivo com as
 mesmas linhas do `cowrie/ao-vivo.sh`, as sessões mais recentes e o
 histórico de cada IP. Períodos de 24 h, 7 dias e 14 dias (o que o Cowrie
 guarda). Só usa a biblioteca padrão do Python 3.11 ou mais novo.
@@ -37,6 +37,31 @@ listas e as sessões (o mapa continua com todos os países) e de novo para
 tirar o filtro; clique numa sessão para ver o histórico daquele IP, com as
 50 sessões mais recentes dele (Esc fecha). Os horários aparecem no fuso de Brasília, com o UTC ao passar o
 mouse.
+
+A linha do tempo conta as sessões pela hora em que começaram: uma barra por
+hora em 24 h, a cada 3 horas em 7 dias e a cada 6 horas em 14 dias. A soma das
+barras é o total de sessões do resumo. Passe o mouse, ou use Tab e as setas,
+para ver os números de cada barra; "Ver em tabela" mostra todos.
+
+## Etiquetas MITRE ATT&CK
+
+Cada sessão mostra as técnicas vistas nela, com os critérios das regras do
+Wazuh (`wazuh/rules/`) e do Sentinel (`sentinel/regras/`):
+
+| Técnica | Quando aparece |
+| --- | --- |
+| T1110 Força bruta | login recusado |
+| T1078 Contas válidas | login aceito pelo honeypot |
+| T1059.004 Shell Unix | pelo menos um comando |
+| T1082 Descoberta do sistema | 3 ou mais comandos de reconhecimento na sessão |
+| T1105 Transferência de ferramentas | envio por SCP/SFTP ou download com URL |
+| T1098.004 Chave SSH autorizada | gravação em `authorized_keys` |
+| T1222.002 Permissões de arquivo | uso de `chattr` |
+
+Dois casos seguem o Sentinel, mais estrito que o Wazuh: arquivo criado por
+redirecionamento (`echo x > y`) não conta como T1105, e só ler o
+`authorized_keys` não conta como T1098.004. As etiquetas são indício
+automático, não a conclusão de uma análise.
 
 ## Bases de país e provedor (uma vez por mês)
 

@@ -182,8 +182,11 @@ class TestServidor(unittest.TestCase):
         outro = json.loads(self.pedir("/api/estado?janela=24h&pais=US").read())
         self.assertEqual((outro["pais"], outro["resumo"]["sessoes"], outro["rankings"]["senhas"]), ("US", 0, []))
         self.assertEqual(outro["mapa"], {"NL": 1})
+        self.assertEqual(sum(x["sessoes"] for x in outro["linha_do_tempo"]["itens"]), 0)
         nl = json.loads(self.pedir("/api/estado?janela=24h&pais=NL").read())
         self.assertEqual((nl["resumo"]["sessoes"], nl["rankings"]["senhas"]), (1, [["x", 1]]))
+        self.assertEqual(sum(x["sessoes"] for x in nl["linha_do_tempo"]["itens"]), 1)
+        self.assertIn(nl["tecnicas"][0]["id"], ("T1110", "T1078"))
         self.assertIsNone(json.loads(self.pedir("/api/estado?janela=24h").read())["pais"])
         self.assertEqual(self.pedir("/api/estado?janela=24h&pais=usa").status, 400)
 

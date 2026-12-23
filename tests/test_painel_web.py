@@ -39,6 +39,11 @@ class TestTela(unittest.TestCase):
         self.assertNotIn("<script", texto)
         self.assertIsNone(re.search(r"\son[a-z]+\s*=", texto))
 
+    def test_ids_usados_pelo_script_existem_na_pagina(self):
+        html = (WEB / "index.html").read_text(encoding="utf-8")
+        for ident in re.findall(r'\$\("([\w-]+)"\)', (WEB / "app.js").read_text(encoding="utf-8")):
+            self.assertIn(f'id="{ident}"', html)
+
     def test_estilo_tem_as_classes_do_mapa(self):
         css = (WEB / "estilo.css").read_text(encoding="utf-8")
         for nivel in range(6):

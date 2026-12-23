@@ -38,6 +38,23 @@
     <div id="dica" class="dica" role="tooltip" hidden></div>
   </section>
 
+  <section class="cartao tempo-area" aria-labelledby="titulo-tempo">
+    <header class="cartao-topo">
+      <h2 id="titulo-tempo">Linha do tempo</h2>
+      <span id="tempo-info" class="periodo"></span>
+    </header>
+    <div class="tempo-corpo">
+      <div id="tempo-eixo" class="tempo-eixo" aria-hidden="true"></div>
+      <div id="tempo" class="tempo" role="img" tabindex="0"></div>
+      <div id="tempo-marcas" class="tempo-marcas" aria-hidden="true"></div>
+    </div>
+    <div id="tempo-dica" class="dica" role="status" hidden></div>
+    <details class="tempo-tabela">
+      <summary>Ver em tabela</summary>
+      <div id="tempo-tabela" class="tabela-caixa"></div>
+    </details>
+  </section>
+
   <aside class="cartao lateral" aria-label="Resumo e listas">
     <dl id="resumo" class="resumo"></dl>
     <p id="internos" class="internos"></p>

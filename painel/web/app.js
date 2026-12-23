@@ -27,6 +27,12 @@ const tela = {
   legenda: $("legenda"),
   fora: $("fora-do-mapa"),
   dica: $("dica"),
+  tempo: $("tempo"),
+  tempoEixo: $("tempo-eixo"),
+  tempoMarcas: $("tempo-marcas"),
+  tempoInfo: $("tempo-info"),
+  tempoDica: $("tempo-dica"),
+  tempoTabela: $("tempo-tabela"),
   resumo: $("resumo"),
   internos: $("internos"),
   listas: $("listas"),
@@ -109,6 +115,8 @@ const fmtHora = new Intl.DateTimeFormat("pt-BR", {
 const fmtDia = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
 });
+const fmtDiaCurto = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const fmtHoraCurta = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const fmtMes = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", month: "long", year: "numeric" });
 const fmtNumero = new Intl.NumberFormat("pt-BR");
 const fmtSegundos = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -258,6 +266,91 @@ function escolherPais(iso) {
   atualizar();
 }
 
+// ---- linha do tempo ----------------------------------------------------
+
+let indiceTempo = null; // barra com a dica aberta
+
+function tetoEixo(maximo) { // proximo 1, 2 ou 5 vezes potencia de dez, sempre par para ter meio inteiro
+  if (maximo <= 2) return 2;
+  const base = 10 ** Math.floor(Math.log10(maximo));
+  const teto = [1, 2, 4, 6, 8, 10].map((k) => k * base).find((v) => v >= maximo);
+  return teto % 2 ? teto + 1 : teto;
+}
+
+function faixaHoras(inicio, horas) {
+  const de = new Date(isoCurto(inicio));
+  const ate = new Date(de.getTime() + horas * 3600000);
+  return `${fmtDiaCurto.format(de)}, ${fmtHoraCurta.format(de)} a ${fmtHoraCurta.format(ate)}`;
+}
+
+function desenharTempo(linha) {
+  const { horas, itens } = linha;
+  const maximo = Math.max(0, ...itens.map((b) => b.sessoes));
+  const teto = tetoEixo(maximo);
+  const pico = itens.find((b) => b.sessoes === maximo);
+  substituir(tela.tempoInfo, `sessões ${horas === 1 ? "por hora" : `a cada ${horas} horas`}`
+    + (maximo ? ` · pico de ${fmtNumero.format(maximo)} em ${faixaHoras(pico.inicio, horas)}` : ""));
+  tela.tempo.setAttribute("aria-label", maximo
+    ? `Sessões ao longo do tempo. Pico de ${fmtNumero.format(maximo)} em ${faixaHoras(pico.inicio, horas)}. Use as setas para percorrer as barras.`
+    : "Nenhuma sessão no período.");
+  substituir(tela.tempoEixo, [teto, teto / 2, 0].map((n) => h("span", null, fmtNumero.format(n))));
+  substituir(tela.tempo, itens.map((b) => {
+    const barra = h("span", { class: b.sessoes ? "tempo-barra" : "tempo-barra zero" });
+    barra.style.setProperty("--p", String(b.sessoes / teto));
+    return h("span", { class: "tempo-coluna" }, barra);
+  }));
+  const marcas = itens.map((b, i) => ({ i, data: new Date(isoCurto(b.inicio)) })).filter(({ i, data }) => {
+    const hora = Number(fmtHoraCurta.format(data).slice(0, 2));
+    if (horas === 1) return hora % 6 === 0;
+    return hora === 0 && (horas === 3 || Math.round((itens.length - i) / 4) % 2 === 0);
+  });
+  substituir(tela.tempoMarcas, marcas.map(({ i, data }) => {
+    const marca = h("span", null, horas === 1 ? fmtHoraCurta.format(data) : fmtDiaCurto.format(data));
+    marca.style.setProperty("--x", String(i / itens.length));
+    return marca;
+  }));
+  substituir(tela.tempoTabela, h("table", null,
+    h("thead", null, h("tr", null, ["Período", "Sessões", "IPs", "Logins aceitos"].map((c) => h("th", { scope: "col" }, c)))),
+    h("tbody", null, [...itens].reverse().map((b) => h("tr", null, h("td", null, faixaHoras(b.inicio, horas)),
+      [b.sessoes, b.ips, b.logins_ok].map((n) => h("td", null, fmtNumero.format(n))))))));
+  if (indiceTempo !== null) mostrarTempo(indiceTempo); // a dica aberta acompanha a atualizacao
+}
+
+function mostrarTempo(i) {
+  const itens = ultimo ? ultimo.linha_do_tempo.itens : [];
+  indiceTempo = i === null || !itens.length ? null : Math.min(Math.max(i, 0), itens.length - 1);
+  for (const [k, coluna] of [...tela.tempo.children].entries()) coluna.classList.toggle("ativa", k === indiceTempo);
+  tela.tempoDica.hidden = indiceTempo === null;
+  if (indiceTempo === null) return;
+  const b = itens[indiceTempo];
+  const parcial = indiceTempo === itens.length - 1 ? " (em andamento)" : "";
+  substituir(tela.tempoDica, h("strong", null, plural(b.sessoes, "sessão", "sessões")),
+    h("span", null, `${plural(b.ips, "IP", "IPs")} · ${plural(b.logins_ok, "login aceito", "logins aceitos")}`),
+    h("span", null, faixaHoras(b.inicio, ultimo.linha_do_tempo.horas) + parcial));
+  const area = tela.tempoDica.offsetParent.getBoundingClientRect();
+  const alvo = tela.tempo.children[indiceTempo].getBoundingClientRect();
+  let x = alvo.right - area.left + 8;
+  if (x + tela.tempoDica.offsetWidth > area.width) x = alvo.left - area.left - tela.tempoDica.offsetWidth - 8;
+  tela.tempoDica.style.setProperty("--x", `${Math.max(0, x)}px`);
+  tela.tempoDica.style.setProperty("--y", `${alvo.top - area.top}px`);
+}
+
+tela.tempo.addEventListener("pointermove", (evento) => {
+  const area = tela.tempo.getBoundingClientRect();
+  mostrarTempo(Math.floor(((evento.clientX - area.left) / area.width) * tela.tempo.childElementCount));
+});
+tela.tempo.addEventListener("pointerleave", () => mostrarTempo(null));
+tela.tempo.addEventListener("blur", () => mostrarTempo(null));
+tela.tempo.addEventListener("focus", () => {
+  if (tela.tempo.matches(":focus-visible")) mostrarTempo(tela.tempo.childElementCount - 1);
+});
+tela.tempo.addEventListener("keydown", (evento) => {
+  const passo = { ArrowLeft: -1, ArrowRight: 1 }[evento.key];
+  if (!passo) return;
+  evento.preventDefault();
+  mostrarTempo((indiceTempo === null ? tela.tempo.childElementCount : indiceTempo) + passo);
+});
+
 // ---- lateral -----------------------------------------------------------
 
 function desenharResumo(resumo) {
@@ -297,6 +390,7 @@ function desenharListas(dados) {
   const r = dados.rankings;
   substituir(tela.listas,
     lista("Países", "IPs", paises.map(([iso, n]) => ({ rotulo: nomePais(iso), n, pais: iso })), true),
+    lista("Técnicas MITRE", "sessões", dados.tecnicas.map((t) => ({ rotulo: `${t.id} ${t.nome}`, n: t.sessoes }))),
     lista("Provedores", "IPs", r.provedores.map(([rotulo, n]) => ({ rotulo, n }))),
     lista("Usuários tentados", "tentativas", r.usuarios.map(([k, n]) => ({ rotulo: vazioOu(k, "(vazio)"), n }))),
     lista("Senhas tentadas", "tentativas", r.senhas.map(([k, n]) => ({ rotulo: vazioOu(k, "(vazia)"), n }))),
@@ -316,6 +410,13 @@ async function carregarSessoes() {
     return;
   }
   desenharSessoes(dados);
+}
+
+function etiquetasMitre(tecnicas) {
+  return tecnicas.length
+    ? h("span", { class: "mitre" }, tecnicas.map((t) => h("span", { class: "etiqueta-mitre", title: `MITRE ATT&CK ${t.id}: ${t.nome}` },
+      h("b", { class: "mono" }, t.id), ` ${t.nome}`)))
+    : null;
 }
 
 function linhaSessao(s) {
@@ -344,7 +445,8 @@ function linhaSessao(s) {
         h("span", { class: "cliente mono", title: s.cliente || null }, s.cliente ? clienteCurto(s.cliente) : "—"),
         h("span", { class: s.login && !s.login.ok ? "login recusado mono" : "login mono", title: login }, login),
         s.interno ? h("span", { class: "etiqueta" }, "interno") : null),
-      h("span", { class: "linha2" }, detalhes.join(" · "))));
+      h("span", { class: "linha2" }, detalhes.join(" · ")),
+      etiquetasMitre(s.tecnicas)));
 }
 
 function desenharSessoes(dados) {
@@ -388,6 +490,7 @@ function blocoSessao(s, roteiros) {
     : h("p", { class: "vazio" }, "Nenhum comando.");
   return h("section", { class: "bloco" },
     h("h3", null, tempo(s.inicio, fmtDia), duracao, s.cliente ? ` · ${s.cliente}` : ""),
+    etiquetasMitre(s.tecnicas),
     s.logins.length
       ? h("ul", { class: "logins" }, s.logins.map((l) => h("li", { class: l.ok ? "aceito" : "recusado" },
         tempo(l.ts), " ", h("span", { class: "mono" }, `${vazioOu(l.usuario, "(vazio)")} / ${vazioOu(l.senha, "(vazia)")}`),
@@ -460,6 +563,7 @@ function desenharEstado(d) {
     + (d.carregando ? " · carregando o histórico…" : ""));
   substituir(tela.avisos, d.avisos.map((aviso) => h("li", null, aviso)));
   pintarMapa(d.mapa);
+  desenharTempo(d.linha_do_tempo);
   desenharResumo(d.resumo);
   desenharListas(d);
   substituir(tela.baseInfo, d.base.disponivel

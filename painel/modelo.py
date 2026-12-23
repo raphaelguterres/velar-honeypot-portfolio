@@ -15,6 +15,8 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
+from painel import mitre
+
 LIMITE_COMANDOS_SESSAO = 500
 LIMITE_TAMANHO_COMANDO = 4096
 CORTE_LISTA = 200
@@ -29,6 +31,8 @@ LIMITE_SESSOES_DETALHE = 50
 LIMITE_TERMINAL = 300  # linhas guardadas para a janela de terminal
 CORTE_TERMINAL = 500
 JANELAS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "14d": timedelta(days=14)}
+HORAS_POR_BLOCO = {"24h": 1, "7d": 3, "14d": 6}  # largura de cada barra da linha do tempo
+BRASILIA = timedelta(hours=-3)  # sem horario de verao desde 2019; alinha os blocos a meia-noite
 
 _HEX = re.compile(r"[0-9a-fA-F]{8,}")
 _NUM = re.compile(r"\d+")
@@ -82,6 +86,12 @@ def _txt(quando: datetime) -> str:
 
 def _hora(quando: datetime) -> datetime:
     return quando.replace(minute=0, second=0, microsecond=0)
+
+
+def _bloco(quando: datetime, horas: int) -> datetime:
+    """Comeco do bloco de `horas` horas, contado da meia-noite de Brasilia."""
+    local = _hora(quando + BRASILIA)
+    return local.replace(hour=local.hour - local.hour % horas) - BRASILIA
 
 
 def _texto(valor, limite: int = LIMITE_TAMANHO_COMANDO) -> str:
@@ -152,6 +162,8 @@ class Sessao:
     completa: bool = True  # todos os comandos guardados (condicao para o roteiro)
     roteiro: str | None = None
     arquivos: list = field(default_factory=list)
+    tecnicas: set = field(default_factory=set)  # codigos MITRE
+    n_recon: int = 0
 
 
 class Painel:
@@ -274,6 +286,7 @@ class Painel:
         ok = evento["eventid"] == "cowrie.login.success"
         login = Login(_texto(evento.get("username")), _texto(evento.get("password")), ok, _txt(quando))
         s.tentativas += 1
+        s.tecnicas.add("T1078" if ok else "T1110")
         s.ultima_tentativa = login
         if ok:
             s.aceitos += 1
@@ -286,6 +299,10 @@ class Painel:
     def _comando(self, s: Sessao, evento: dict, quando: datetime) -> None:
         cmd = _texto(evento.get("input"))
         s.n_comandos += 1
+        s.tecnicas |= mitre.do_comando(cmd)
+        s.n_recon += mitre.contar_recon(cmd)
+        if s.n_recon >= mitre.MINIMO_RECON:
+            s.tecnicas.add("T1082")
         self._contar(s, quando, "comandos", normalizar_comando(cmd))
         if s.comandos is None or len(s.comandos) >= LIMITE_COMANDOS_SESSAO:
             s.completa = False
@@ -298,6 +315,7 @@ class Painel:
         self._bytes += len(cmd)
 
     def _arquivo(self, s: Sessao, arquivo: Arquivo) -> None:
+        s.tecnicas |= mitre.do_arquivo(arquivo.caminho, arquivo.tipo != "criado")
         if len(s.arquivos) < LIMITE_ARQUIVOS_SESSAO:
             s.arquivos.append(arquivo)
 
@@ -367,6 +385,37 @@ class Painel:
                 "internos_excluidos": len({s.ip for s in sessoes if s.interno}),
             }
 
+    def linha_do_tempo(self, janela: str, agora: datetime, pais: str | None = None) -> dict:
+        """Sessoes por bloco de horas, pelo inicio de cada uma; a soma e a do resumo."""
+        horas = HORAS_POR_BLOCO[janela]
+        passo = timedelta(hours=horas)
+        primeiro, ultimo = _bloco(agora - JANELAS[janela], horas), _bloco(agora, horas)
+        blocos = {}
+        inicio = primeiro
+        while inicio <= ultimo:
+            blocos[inicio] = {"sessoes": 0, "logins_ok": 0, "ips": set()}
+            inicio += passo
+        with self._trava:
+            for s in self._na_janela_do_pais(janela, agora, pais):
+                if s.interno:
+                    continue
+                # comecou antes da janela, ou relogio adiantado: conta na barra da ponta
+                bloco = blocos[min(max(_bloco(s.inicio, horas), primeiro), ultimo)]
+                bloco["sessoes"] += 1
+                bloco["logins_ok"] += s.aceitos
+                bloco["ips"].add(s.ip)
+        return {"horas": horas, "itens": [
+            {"inicio": _txt(quando), "sessoes": b["sessoes"], "logins_ok": b["logins_ok"], "ips": len(b["ips"])}
+            for quando, b in blocos.items()]}
+
+    def tecnicas(self, janela: str, agora: datetime, pais: str | None = None) -> list[dict]:
+        """Em quantas sessoes cada tecnica MITRE apareceu."""
+        with self._trava:
+            contagem = Counter(cod for s in self._na_janela_do_pais(janela, agora, pais)
+                               if not s.interno for cod in s.tecnicas)
+        itens = [{**t, "sessoes": contagem[t["id"]]} for t in mitre.listar(contagem)]
+        return sorted(itens, key=lambda t: -t["sessoes"])
+
     def mapa(self, janela: str, agora: datetime) -> dict[str, int]:
         with self._trava:
             externas = [s for s in self._na_janela(janela, agora) if not s.interno]
@@ -415,6 +464,7 @@ class Painel:
             "roteiro_sessoes": len(self._roteiros.get(s.roteiro, ())) if s.roteiro else 0,
             "arquivos": [{"tipo": a.tipo, "caminho": a.caminho, "sha256": a.sha256, "url": a.url}
                          for a in s.arquivos],
+            "tecnicas": mitre.listar(s.tecnicas),
         }
 
     def sessoes(self, janela: str, agora: datetime, pais: str | None = None,

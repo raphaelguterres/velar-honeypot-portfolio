@@ -223,6 +223,8 @@ class _Pedido(BaseHTTPRequestHandler):
             "resumo": painel.resumo(janela, agora, pais),
             "mapa": painel.mapa(janela, agora),
             "rankings": painel.rankings(janela, agora, pais=pais),
+            "tecnicas": painel.tecnicas(janela, agora, pais),
+            "linha_do_tempo": painel.linha_do_tempo(janela, agora, pais),
             "teto_atingido": painel.teto_atingido,
             "agora": _iso(agora),
         })

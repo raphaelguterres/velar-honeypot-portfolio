@@ -140,13 +140,14 @@ button { font: inherit; color: inherit; }
 .grade {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-  grid-template-rows: auto auto 1fr;
-  grid-template-areas: "mapa lateral" "terminal lateral" "sessoes lateral";
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas: "mapa lateral" "tempo lateral" "terminal lateral" "sessoes lateral";
   align-items: start;
   gap: var(--vc-s4);
   padding: var(--vc-s4) var(--vc-s5);
 }
 .mapa-area { grid-area: mapa; }
+.tempo-area { grid-area: tempo; }
 .lateral { grid-area: lateral; }
 .sessoes-area { grid-area: sessoes; }
 .terminal-area { grid-area: terminal; }
@@ -218,6 +219,41 @@ path.pais[data-iso]:hover { filter: brightness(1.3); stroke: var(--vc-text); str
 }
 .dica strong { font-size: 14px; }
 .dica span { color: var(--vc-text-muted); }
+
+/* ---- linha do tempo ---- */
+.tempo-area { position: relative; }
+.tempo-corpo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--vc-s2); }
+.tempo-eixo, .tempo-marcas { color: var(--vc-text-faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tempo-eixo { display: flex; flex-direction: column; justify-content: space-between; margin: -8px 0; text-align: right; }
+.tempo {
+  display: flex;
+  height: 120px;
+  border-bottom: 1px solid var(--vc-line-strong);
+  background:
+    linear-gradient(var(--vc-line) 1px, transparent 1px) 0 0 / 100% 50% repeat-y;
+}
+.tempo-coluna { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; padding: 0 1px; }
+.tempo-coluna.ativa { background: rgb(255 255 255 / .06); }
+.tempo-barra {
+  width: 100%;
+  max-width: 24px;
+  height: calc(100% * var(--p, 0));
+  min-height: 2px;
+  margin: 0 auto;
+  border-radius: 4px 4px 0 0;
+  background: var(--mapa-3);
+}
+.tempo-barra.zero { min-height: 0; }
+.tempo-coluna.ativa .tempo-barra { background: var(--mapa-5); }
+.tempo-marcas { grid-column: 2; position: relative; height: 18px; margin-top: var(--vc-s1); overflow: hidden; }
+.tempo-marcas span { position: absolute; left: calc(100% * var(--x, 0)); white-space: nowrap; }
+.tempo-tabela { margin-top: var(--vc-s2); color: var(--vc-text-muted); font-size: 12px; }
+.tempo-tabela summary { cursor: pointer; width: max-content; }
+.tabela-caixa { max-height: 240px; margin-top: var(--vc-s2); overflow-y: auto; }
+.tabela-caixa table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabela-caixa th { position: sticky; top: 0; background: var(--vc-surface-1); font-weight: 600; }
+.tabela-caixa th, .tabela-caixa td { padding: var(--vc-s1) var(--vc-s2); text-align: right; border-bottom: 1px solid var(--vc-line); }
+.tabela-caixa :is(th, td):first-child { text-align: left; }
 
 /* ---- lateral ---- */
 .resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vc-s2); margin: 0; }
@@ -300,6 +336,18 @@ button.linha:hover, li.escolhido > .linha { background: var(--vc-surface-2); }
   color: var(--vc-text-muted);
   font-size: 11px;
 }
+.mitre { display: flex; flex-wrap: wrap; gap: var(--vc-s1); margin: var(--vc-s1) 0 0 calc(70px + var(--vc-s3)); }
+.bloco .mitre { margin: 0 0 var(--vc-s2); }
+.etiqueta-mitre {
+  padding: 0 6px;
+  border: 1px solid var(--vc-line-strong);
+  border-radius: var(--vc-radius-sm);
+  background: var(--vc-surface-2);
+  color: var(--vc-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.etiqueta-mitre b { color: var(--vc-text); font-weight: 600; }
 .paginas { display: flex; justify-content: flex-end; align-items: center; gap: var(--vc-s3); margin-top: var(--vc-s3); color: var(--vc-text-muted); font-size: 12px; }
 .paginas:empty { display: none; }
 .paginas button { padding: var(--vc-s1) var(--vc-s3); border: 1px solid var(--vc-line); border-radius: var(--vc-radius); background: var(--vc-surface-2); cursor: pointer; }
@@ -401,10 +449,10 @@ button.linha:hover, li.escolhido > .linha { background: var(--vc-surface-2); }
 .rodape { padding: 0 var(--vc-s5) var(--vc-s5); color: var(--vc-text-faint); font-size: 12px; }
 
 @media (max-width: 1000px) {
-  .grade { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "mapa" "terminal" "lateral" "sessoes"; }
+  .grade { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "mapa" "tempo" "terminal" "lateral" "sessoes"; }
   .linha1 { grid-template-columns: 64px 124px minmax(0, 1fr) minmax(0, 1fr); }
   .linha1 .provedor, .linha1 .cliente { display: none; }
-  .linha2 { margin-left: 0; }
+  .linha2, .mitre { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
